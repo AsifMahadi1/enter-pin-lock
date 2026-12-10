@@ -1,0 +1,229 @@
+package com.noor.wallelock
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+
+class LockActivity : AppCompatActivity() {
+
+    private lateinit var eye: WallEEyeView
+    private lateinit var title: TextView
+    private lateinit var status: TextView
+    private lateinit var pinBox: EditText
+    private lateinit var prompt: BiometricPrompt
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var target = ""
+    private var prompting = false
+    private var done = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        target = intent.getStringExtra("pkg") ?: packageName
+        buildUi()
+
+        prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    prompting = false
+                    success()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    prompting = false
+                    if (!done) {
+                        eye.setState(WallEEyeView.State.IDLE)
+                        status.text = "Tap the eye, or enter PIN"
+                    }
+                }
+
+                override fun onAuthenticationFailed() {
+                    eye.setState(WallEEyeView.State.FAIL)
+                    handler.postDelayed({
+                        if (!done && prompting) eye.setState(WallEEyeView.State.SCAN)
+                    }, 500)
+                }
+            }
+        )
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leave()
+        })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        target = intent.getStringExtra("pkg") ?: packageName
+        done = false
+        title.text = "LOCKED: " + labelOf(target)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!done && !prompting) showFingerprint()
+    }
+
+    private fun labelOf(pkg: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (e: Exception) {
+        pkg
+    }
+
+    private fun showFingerprint() {
+        val can = BiometricManager.from(this)
+            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+        if (can != BiometricManager.BIOMETRIC_SUCCESS) {
+            status.text = "Enter PIN"
+            return
+        }
+        prompting = true
+        eye.setState(WallEEyeView.State.SCAN)
+        status.text = "Touch to unlock"
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Wall-E Lock")
+            .setSubtitle(labelOf(target))
+            .setNegativeButtonText("Use PIN")
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+            .build()
+        prompt.authenticate(info)
+    }
+
+    private fun checkTyped(force: Boolean) {
+        val typed = pinBox.text.toString()
+        if (typed.length < 4) {
+            if (force) fail()
+            return
+        }
+        if (Prefs.checkPin(this, typed)) {
+            success()
+        } else if (force) {
+            fail()
+        }
+    }
+
+    private fun fail() {
+        eye.setState(WallEEyeView.State.FAIL)
+        status.text = "Wrong PIN"
+        pinBox.setText("")
+        handler.postDelayed({
+            if (!done) {
+                eye.setState(WallEEyeView.State.IDLE)
+                status.text = "Tap the eye, or enter PIN"
+            }
+        }, 700)
+    }
+
+    private fun success() {
+        if (done) return
+        done = true
+        eye.setState(WallEEyeView.State.OK)
+        status.text = "Unlocked"
+        handler.postDelayed({
+            Prefs.unlockedPkg = target
+            finish()
+        }, 300)
+    }
+
+    private fun leave() {
+        Prefs.unlockedPkg = null
+        val home = Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_HOME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(home)
+        finish()
+    }
+
+    private fun buildUi() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(WColors.SPACE, WColors.DARK_RUST)
+            )
+        }
+
+        title = TextView(this).apply {
+            text = "LOCKED: " + labelOf(target)
+            setTextColor(WColors.CREAM)
+            textSize = 16f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            letterSpacing = 0.12f
+        }
+        root.addView(title, LinearLayout.LayoutParams(-1, -2))
+
+        eye = WallEEyeView(this)
+        eye.setOnClickListener { if (!done && !prompting) showFingerprint() }
+        root.addView(eye, LinearLayout.LayoutParams(dp(280), dp(150)).apply {
+            topMargin = dp(24)
+            bottomMargin = dp(8)
+        })
+
+        status = TextView(this).apply {
+            text = "Touch to unlock"
+            setTextColor(WColors.GOLD)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            letterSpacing = 0.1f
+        }
+        root.addView(status, LinearLayout.LayoutParams(-1, -2))
+
+        pinBox = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "PIN"
+            gravity = Gravity.CENTER
+            setTextColor(WColors.GOLD)
+            setHintTextColor(0x88FFC72C.toInt())
+            textSize = 22f
+            background = rounded(0x33000000, dp(14).toFloat())
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) = checkTyped(false)
+            })
+        }
+        root.addView(pinBox, LinearLayout.LayoutParams(dp(200), dp(52)).apply {
+            topMargin = dp(20)
+        })
+
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val unlock = wButton("UNLOCK").apply { setOnClickListener { checkTyped(true) } }
+        val skip = wButton("SKIP").apply { setOnClickListener { leave() } }
+        row.addView(unlock, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+        row.addView(skip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(8) })
+        root.addView(row, LinearLayout.LayoutParams(dp(260), -2).apply { topMargin = dp(16) })
+
+        val foot = TextView(this).apply {
+            text = "WALL-E THEME"
+            setTextColor(0x66FFC72C)
+            textSize = 11f
+            gravity = Gravity.CENTER
+            letterSpacing = 0.2f
+        }
+        root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(32) })
+
+        setContentView(root)
+    }
+}
