@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Walle" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#8B5A2B</item>
+        <item name="colorPrimaryDark">#6B4423</item>
+        <item name="colorAccent">#FFC72C</item>
+        <item name="android:windowBackground">#0A0A1A</item>
+        <item name="android:statusBarColor">#0A0A1A</item>
+        <item name="android:navigationBarColor">#0A0A1A</item>
+    </style>
+</resources>
