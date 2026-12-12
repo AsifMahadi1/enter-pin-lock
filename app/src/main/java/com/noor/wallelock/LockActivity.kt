@@ -79,7 +79,19 @@ class LockActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!done && !prompting) showFingerprint()
+        if (!done && !prompting) {
+            // Only prompt once per screen entry; re-prompting on every resume
+            // caused the lock screen to reappear while the user was still
+            // inside the app.
+            handler.postDelayed({
+                if (!done && !prompting && !isFinishing) showFingerprint()
+            }, 250)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        prompting = false
     }
 
     private fun labelOf(pkg: String): String = try {
@@ -135,12 +147,14 @@ class LockActivity : AppCompatActivity() {
     private fun success() {
         if (done) return
         done = true
+        // Mark the app as unlocked immediately so the accessibility service
+        // does not re-lock it while we are finishing this screen.
+        Prefs.unlockedPkg = target
         eye.setState(WallEEyeView.State.OK)
         status.text = "Unlocked"
         handler.postDelayed({
-            Prefs.unlockedPkg = target
             finish()
-        }, 300)
+        }, 250)
     }
 
     private fun leave() {
