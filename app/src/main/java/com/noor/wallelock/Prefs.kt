@@ -9,6 +9,10 @@ object Prefs {
     @Volatile
     var unlockedPkg: String? = null
 
+    /** Elapsed-realtime timestamp of the last successful unlock. */
+    @Volatile
+    var unlockedAt: Long = 0L
+
     private fun sp(c: Context) = c.getSharedPreferences("walle_lock", Context.MODE_PRIVATE)
 
     fun hasPin(c: Context) = sp(c).contains("pin")
