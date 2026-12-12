@@ -150,6 +150,7 @@ class LockActivity : AppCompatActivity() {
         // Mark the app as unlocked immediately so the accessibility service
         // does not re-lock it while we are finishing this screen.
         Prefs.unlockedPkg = target
+        Prefs.unlockedAt = android.os.SystemClock.elapsedRealtime()
         eye.setState(WallEEyeView.State.OK)
         status.text = "Unlocked"
         handler.postDelayed({
@@ -159,6 +160,7 @@ class LockActivity : AppCompatActivity() {
 
     private fun leave() {
         Prefs.unlockedPkg = null
+        Prefs.unlockedAt = 0L
         val home = Intent(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
