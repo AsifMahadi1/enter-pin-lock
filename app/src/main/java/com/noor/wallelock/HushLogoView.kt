@@ -10,8 +10,10 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 
 /**
- * The HUSH logo: a dove whose body flows into the H-U-S-H wordmark.
- * It behaves like the old Wall-E eyes: it is the fingerprint "scanner".
+ * The HUSH mark, traced from the hand-drawn logo:
+ * a bird whose head/neck flows into the letters "HUSH".
+ *
+ * It behaves exactly like the old Wall-E eyes: it is the fingerprint scanner.
  *  - IDLE : soft gold, gentle breathing glow
  *  - SCAN : a gold arc sweeps around the mark
  *  - OK   : turns green, pulses once
@@ -27,17 +29,24 @@ class HushLogoView(context: Context) : View(context) {
     private var spinner: ValueAnimator? = null
     private var breather: ValueAnimator? = null
 
-    private val body = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val accent = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val eye = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WColors.SPACE }
 
-    private val head = Path()
-    private val wordmark = Path()
-    private val tail = Path()
+    private val bird = Path()
+    private val beak = Path()
+    private val hBar = Path()
+    private val uPath = Path()
+    private val sPath = Path()
+    private val hPath = Path()
+    private val hStem = Path()
 
     init {
         startBreathing()
@@ -90,47 +99,49 @@ class HushLogoView(context: Context) : View(context) {
     }
 
     private fun buildPaths(w: Float, h: Float) {
-        // Scale the 108x108 design into the view.
+        // The design is authored on a 108x108 grid.
         val s = minOf(w, h) / 108f
         val ox = (w - 108f * s) / 2f
         val oy = (h - 108f * s) / 2f
         fun X(x: Float) = ox + x * s
         fun Y(y: Float) = oy + y * s
 
-        head.reset()
-        head.moveTo(X(30f), Y(44f))
-        head.cubicTo(X(26f), Y(38f), X(30f), Y(31f), X(37f), Y(31f))
-        head.cubicTo(X(40f), Y(31f), X(42f), Y(33f), X(43f), Y(35f))
-        head.lineTo(X(50f), Y(33f))
-        head.lineTo(X(44f), Y(39f))
-        head.cubicTo(X(46f), Y(42f), X(45f), Y(46f), X(41f), Y(48f))
-        head.close()
+        bird.reset()
+        bird.moveTo(X(30f), Y(42f))
+        bird.cubicTo(X(24f), Y(40f), X(22f), Y(34f), X(26f), Y(29f))
+        bird.cubicTo(X(30f), Y(24f), X(38f), Y(23f), X(43f), Y(27f))
+        bird.cubicTo(X(47f), Y(30f), X(48f), Y(35f), X(46f), Y(39f))
+        bird.cubicTo(X(45f), Y(42f), X(47f), Y(46f), X(51f), Y(49f))
 
-        wordmark.reset()
-        wordmark.moveTo(X(41f), Y(48f))
-        wordmark.cubicTo(X(48f), Y(52f), X(56f), Y(54f), X(64f), Y(53f))
-        wordmark.lineTo(X(64f), Y(47f))
-        wordmark.lineTo(X(68f), Y(47f))
-        wordmark.lineTo(X(68f), Y(54f))
-        wordmark.lineTo(X(72f), Y(54f))
-        wordmark.lineTo(X(72f), Y(46f))
-        wordmark.lineTo(X(76f), Y(46f))
-        wordmark.lineTo(X(76f), Y(55f))
-        wordmark.lineTo(X(80f), Y(55f))
-        wordmark.lineTo(X(80f), Y(45f))
-        wordmark.lineTo(X(84f), Y(45f))
-        wordmark.lineTo(X(84f), Y(56f))
-        wordmark.cubicTo(X(76f), Y(62f), X(60f), Y(63f), X(48f), Y(58f))
-        wordmark.close()
+        beak.reset()
+        beak.moveTo(X(30f), Y(42f))
+        beak.lineTo(X(20f), Y(38f))
+        beak.lineTo(X(30f), Y(45f))
 
-        tail.reset()
-        tail.moveTo(X(84f), Y(56f))
-        tail.lineTo(X(92f), Y(52f))
-        tail.lineTo(X(90f), Y(58f))
-        tail.lineTo(X(96f), Y(57f))
-        tail.lineTo(X(90f), Y(62f))
-        tail.lineTo(X(84f), Y(60f))
-        tail.close()
+        hBar.reset()
+        hBar.moveTo(X(40f), Y(38f))
+        hBar.lineTo(X(52f), Y(44f))
+
+        uPath.reset()
+        uPath.moveTo(X(51f), Y(49f))
+        uPath.cubicTo(X(54f), Y(54f), X(56f), Y(58f), X(56f), Y(62f))
+        uPath.cubicTo(X(56f), Y(66f), X(52f), Y(68f), X(49f), Y(65f))
+        uPath.cubicTo(X(46f), Y(62f), X(47f), Y(56f), X(50f), Y(52f))
+
+        sPath.reset()
+        sPath.moveTo(X(60f), Y(52f))
+        sPath.cubicTo(X(64f), Y(50f), X(68f), Y(52f), X(67f), Y(56f))
+        sPath.cubicTo(X(66f), Y(60f), X(62f), Y(62f), X(61f), Y(65f))
+        sPath.cubicTo(X(60f), Y(68f), X(64f), Y(70f), X(68f), Y(68f))
+
+        hPath.reset()
+        hPath.moveTo(X(78f), Y(56f))
+        hPath.cubicTo(X(80f), Y(52f), X(84f), Y(52f), X(85f), Y(56f))
+        hPath.cubicTo(X(86f), Y(60f), X(86f), Y(64f), X(86f), Y(68f))
+
+        hStem.reset()
+        hStem.moveTo(X(78f), Y(44f))
+        hStem.lineTo(X(78f), Y(68f))
     }
 
     override fun onDraw(c: Canvas) {
@@ -147,31 +158,38 @@ class HushLogoView(context: Context) : View(context) {
 
         // Outer scanning ring (like the Wall-E eye ring).
         ring.color = if (state == State.SCAN) WColors.GOLD else WColors.DARK_RUST
-        ring.strokeWidth = 4f * s
-        ring.alpha = if (state == State.IDLE) (90 + (glow * 120).toInt()).coerceAtMost(210) else 255
-        val r = minOf(w, h) * 0.42f
+        ring.strokeWidth = 3.5f * s
+        ring.alpha = if (state == State.IDLE) (80 + (glow * 120).toInt()).coerceAtMost(200) else 255
+        val r = minOf(w, h) * 0.44f
         c.drawCircle(w / 2f, h / 2f, r, ring)
 
         if (state == State.SCAN) {
             ring.color = accentColor
-            ring.strokeWidth = 6f * s
+            ring.strokeWidth = 5f * s
             ring.alpha = 255
             val a = r
             c.drawArc(w / 2f - a, h / 2f - a, w / 2f + a, h / 2f + a, sweep, 110f, false, ring)
         }
 
-        // Logo body.
-        body.color = accentColor
-        body.alpha = if (state == State.IDLE) (150 + (glow * 105).toInt()).coerceAtMost(255) else 255
-        c.drawPath(head, body)
-        c.drawPath(wordmark, body)
-        c.drawPath(tail, body)
+        // The mark itself.
+        stroke.color = accentColor
+        stroke.alpha = if (state == State.IDLE) (150 + (glow * 105).toInt()).coerceAtMost(255) else 255
+        stroke.strokeWidth = 4.5f * s
+        c.drawPath(bird, stroke)
+        c.drawPath(beak, stroke)
+        c.drawPath(uPath, stroke)
+        c.drawPath(sPath, stroke)
+        c.drawPath(hPath, stroke)
+        c.drawPath(hStem, stroke)
+
+        stroke.strokeWidth = 3.6f * s
+        c.drawPath(hBar, stroke)
 
         // Eye dot.
-        eye.color = WColors.SPACE
-        val s2 = minOf(w, h) / 108f
-        val ox = (w - 108f * s2) / 2f
-        val oy = (h - 108f * s2) / 2f
-        c.drawCircle(ox + 38f * s2, oy + 35f * s2, 2f * s2, eye)
+        dot.color = accentColor
+        dot.alpha = stroke.alpha
+        val ox = (w - 108f * s) / 2f
+        val oy = (h - 108f * s) / 2f
+        c.drawCircle(ox + 34f * s, oy + 32f * s, 2.2f * s, dot)
     }
 }
