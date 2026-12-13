@@ -6,17 +6,19 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.view.View
 import android.view.animation.LinearInterpolator
 
 /**
- * The HUSH mark, traced from the hand-drawn logo:
- * a bird whose head/neck flows into the letters "HUSH".
+ * The HUSH mark: a dove whose body flows into the H-U-S-H wordmark.
  *
- * It behaves exactly like the old Wall-E eyes: it is the fingerprint scanner.
- *  - IDLE : soft gold, gentle breathing glow
+ * It behaves like the old Wall-E eyes: it IS the fingerprint scanner.
+ * Tapping the eye (or anywhere on the mark) shows the fingerprint prompt.
+ *
+ *  - IDLE : soft gold, gentle breathing glow across the whole mark
  *  - SCAN : a gold arc sweeps around the mark
- *  - OK   : turns green, pulses once
+ *  - OK   : turns green and pulses once
  *  - FAIL : turns red and shakes
  */
 class HushLogoView(context: Context) : View(context) {
@@ -29,24 +31,22 @@ class HushLogoView(context: Context) : View(context) {
     private var spinner: ValueAnimator? = null
     private var breather: ValueAnimator? = null
 
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    private val bird = Path()
-    private val beak = Path()
-    private val hBar = Path()
-    private val uPath = Path()
-    private val sPath = Path()
-    private val hPath = Path()
-    private val hStem = Path()
+    private val head = Path()
+    private val wing = Path()
+    private val wordmark = Path()
+    private val tail = Path()
+
+    // Eye position in the 100x100 design space (used for the tap target).
+    private var eyeX = 0f
+    private var eyeY = 0f
+    private var eyeR = 0f
 
     init {
         startBreathing()
@@ -69,18 +69,18 @@ class HushLogoView(context: Context) : View(context) {
             }
         }
         if (s == State.FAIL) {
-            ObjectAnimator.ofFloat(this, "translationX", 0f, -20f, 20f, -14f, 14f, 0f)
+            ObjectAnimator.ofFloat(this, "translationX", 0f, -18f, 18f, -12f, 12f, 0f)
                 .setDuration(420).start()
         }
         if (s == State.OK) {
-            ObjectAnimator.ofFloat(this, "scaleX", 1f, 1.12f, 1f).setDuration(360).start()
-            ObjectAnimator.ofFloat(this, "scaleY", 1f, 1.12f, 1f).setDuration(360).start()
+            ObjectAnimator.ofFloat(this, "scaleX", 1f, 1.1f, 1f).setDuration(360).start()
+            ObjectAnimator.ofFloat(this, "scaleY", 1f, 1.1f, 1f).setDuration(360).start()
         }
         invalidate()
     }
 
     private fun startBreathing() {
-        breather = ValueAnimator.ofFloat(0.35f, 0.85f).apply {
+        breather = ValueAnimator.ofFloat(0.4f, 1f).apply {
             duration = 2200
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
@@ -98,50 +98,70 @@ class HushLogoView(context: Context) : View(context) {
         super.onDetachedFromWindow()
     }
 
+    /** Build the paths in the 100x100 design space, then transform to the view. */
     private fun buildPaths(w: Float, h: Float) {
-        // The design is authored on a 108x108 grid.
-        val s = minOf(w, h) / 108f
-        val ox = (w - 108f * s) / 2f
-        val oy = (h - 108f * s) / 2f
-        fun X(x: Float) = ox + x * s
-        fun Y(y: Float) = oy + y * s
+        val s = minOf(w, h) / 100f
+        val ox = (w - 100f * s) / 2f
+        val oy = (h - 100f * s) / 2f
 
-        bird.reset()
-        bird.moveTo(X(30f), Y(42f))
-        bird.cubicTo(X(24f), Y(40f), X(22f), Y(34f), X(26f), Y(29f))
-        bird.cubicTo(X(30f), Y(24f), X(38f), Y(23f), X(43f), Y(27f))
-        bird.cubicTo(X(47f), Y(30f), X(48f), Y(35f), X(46f), Y(39f))
-        bird.cubicTo(X(45f), Y(42f), X(47f), Y(46f), X(51f), Y(49f))
+        // --- Head: rounded bird head on the left, beak pointing left ---
+        head.reset()
+        head.moveTo(ox + 34f * s, oy + 40f * s)          // under the beak
+        head.cubicTo(ox + 26f * s, oy + 38f * s, ox + 24f * s, oy + 30f * s, ox + 31f * s, oy + 27f * s)
+        head.cubicTo(ox + 36f * s, oy + 25f * s, ox + 41f * s, oy + 27f * s, ox + 43f * s, oy + 31f * s)
+        head.lineTo(ox + 52f * s, oy + 29f * s)          // beak tip
+        head.lineTo(ox + 45f * s, oy + 35f * s)
+        head.cubicTo(ox + 47f * s, oy + 39f * s, ox + 44f * s, oy + 43f * s, ox + 39f * s, oy + 44f * s)
+        head.close()
 
-        beak.reset()
-        beak.moveTo(X(30f), Y(42f))
-        beak.lineTo(X(20f), Y(38f))
-        beak.lineTo(X(30f), Y(45f))
+        // --- Wing: a soft arc above the body ---
+        wing.reset()
+        wing.moveTo(ox + 40f * s, oy + 44f * s)
+        wing.cubicTo(ox + 48f * s, oy + 40f * s, ox + 58f * s, oy + 40f * s, ox + 64f * s, oy + 45f * s)
+        wing.cubicTo(ox + 58f * s, oy + 44f * s, ox + 50f * s, oy + 45f * s, ox + 44f * s, oy + 48f * s)
+        wing.close()
 
-        hBar.reset()
-        hBar.moveTo(X(40f), Y(38f))
-        hBar.lineTo(X(52f), Y(44f))
+        // --- Wordmark: body flows into H U S H ---
+        // H (left, short)
+        wordmark.reset()
+        wordmark.moveTo(ox + 39f * s, oy + 44f * s)
+        wordmark.cubicTo(ox + 46f * s, oy + 50f * s, ox + 55f * s, oy + 52f * s, ox + 62f * s, oy + 51f * s)
+        wordmark.lineTo(ox + 62f * s, oy + 45f * s)
+        wordmark.lineTo(ox + 66f * s, oy + 45f * s)
+        wordmark.lineTo(ox + 66f * s, oy + 52f * s)
+        // U
+        wordmark.lineTo(ox + 70f * s, oy + 52f * s)
+        wordmark.lineTo(ox + 70f * s, oy + 44f * s)
+        wordmark.lineTo(ox + 74f * s, oy + 44f * s)
+        wordmark.lineTo(ox + 74f * s, oy + 53f * s)
+        // S (a small step)
+        wordmark.lineTo(ox + 78f * s, oy + 53f * s)
+        wordmark.lineTo(ox + 78f * s, oy + 47f * s)
+        wordmark.lineTo(ox + 82f * s, oy + 47f * s)
+        wordmark.lineTo(ox + 82f * s, oy + 53f * s)
+        // H (right, tall)
+        wordmark.lineTo(ox + 86f * s, oy + 53f * s)
+        wordmark.lineTo(ox + 86f * s, oy + 43f * s)
+        wordmark.lineTo(ox + 90f * s, oy + 43f * s)
+        wordmark.lineTo(ox + 90f * s, oy + 54f * s)
+        // bottom curve back to the bird body
+        wordmark.cubicTo(ox + 82f * s, oy + 60f * s, ox + 64f * s, oy + 61f * s, ox + 50f * s, oy + 56f * s)
+        wordmark.close()
 
-        uPath.reset()
-        uPath.moveTo(X(51f), Y(49f))
-        uPath.cubicTo(X(54f), Y(54f), X(56f), Y(58f), X(56f), Y(62f))
-        uPath.cubicTo(X(56f), Y(66f), X(52f), Y(68f), X(49f), Y(65f))
-        uPath.cubicTo(X(46f), Y(62f), X(47f), Y(56f), X(50f), Y(52f))
+        // --- Tail: a small feather flick on the right ---
+        tail.reset()
+        tail.moveTo(ox + 90f * s, oy + 54f * s)
+        tail.lineTo(ox + 98f * s, oy + 50f * s)
+        tail.lineTo(ox + 95f * s, oy + 56f * s)
+        tail.lineTo(ox + 100f * s, oy + 55f * s)
+        tail.lineTo(ox + 95f * s, oy + 60f * s)
+        tail.lineTo(ox + 90f * s, oy + 58f * s)
+        tail.close()
 
-        sPath.reset()
-        sPath.moveTo(X(60f), Y(52f))
-        sPath.cubicTo(X(64f), Y(50f), X(68f), Y(52f), X(67f), Y(56f))
-        sPath.cubicTo(X(66f), Y(60f), X(62f), Y(62f), X(61f), Y(65f))
-        sPath.cubicTo(X(60f), Y(68f), X(64f), Y(70f), X(68f), Y(68f))
-
-        hPath.reset()
-        hPath.moveTo(X(78f), Y(56f))
-        hPath.cubicTo(X(80f), Y(52f), X(84f), Y(52f), X(85f), Y(56f))
-        hPath.cubicTo(X(86f), Y(60f), X(86f), Y(64f), X(86f), Y(68f))
-
-        hStem.reset()
-        hStem.moveTo(X(78f), Y(44f))
-        hStem.lineTo(X(78f), Y(68f))
+        // Eye position (design space) for the tap target.
+        eyeX = ox + 34f * s
+        eyeY = oy + 32f * s
+        eyeR = 3.4f * s
     }
 
     override fun onDraw(c: Canvas) {
@@ -149,22 +169,22 @@ class HushLogoView(context: Context) : View(context) {
         val h = height.toFloat()
         buildPaths(w, h)
 
-        val s = minOf(w, h) / 108f
-        val accentColor = when (state) {
+        val s = minOf(w, h) / 100f
+        val accent = when (state) {
             State.OK -> WColors.EVE
             State.FAIL -> WColors.DANGER
             else -> WColors.GOLD
         }
 
-        // Outer scanning ring (like the Wall-E eye ring).
+        // Outer scanning ring around the whole mark.
         ring.color = if (state == State.SCAN) WColors.GOLD else WColors.DARK_RUST
         ring.strokeWidth = 3.5f * s
-        ring.alpha = if (state == State.IDLE) (80 + (glow * 120).toInt()).coerceAtMost(200) else 255
-        val r = minOf(w, h) * 0.44f
+        ring.alpha = if (state == State.IDLE) (70 + (glow * 120).toInt()).coerceAtMost(190) else 255
+        val r = minOf(w, h) * 0.46f
         c.drawCircle(w / 2f, h / 2f, r, ring)
 
         if (state == State.SCAN) {
-            ring.color = accentColor
+            ring.color = accent
             ring.strokeWidth = 5f * s
             ring.alpha = 255
             val a = r
@@ -172,24 +192,24 @@ class HushLogoView(context: Context) : View(context) {
         }
 
         // The mark itself.
-        stroke.color = accentColor
-        stroke.alpha = if (state == State.IDLE) (150 + (glow * 105).toInt()).coerceAtMost(255) else 255
-        stroke.strokeWidth = 4.5f * s
-        c.drawPath(bird, stroke)
-        c.drawPath(beak, stroke)
-        c.drawPath(uPath, stroke)
-        c.drawPath(sPath, stroke)
-        c.drawPath(hPath, stroke)
-        c.drawPath(hStem, stroke)
+        body.color = accent
+        body.alpha = if (state == State.IDLE) (140 + (glow * 115).toInt()).coerceAtMost(255) else 255
+        c.drawPath(head, body)
+        c.drawPath(wing, body)
+        c.drawPath(wordmark, body)
+        c.drawPath(tail, body)
 
-        stroke.strokeWidth = 3.6f * s
-        c.drawPath(hBar, stroke)
+        // The eye: a hole punched in the head, exactly like the reference.
+        eyePaint.color = WColors.SPACE
+        c.drawCircle(eyeX, eyeY, eyeR, eyePaint)
+    }
 
-        // Eye dot.
-        dot.color = accentColor
-        dot.alpha = stroke.alpha
-        val ox = (w - 108f * s) / 2f
-        val oy = (h - 108f * s) / 2f
-        c.drawCircle(ox + 34f * s, oy + 32f * s, 2.2f * s, dot)
+    /** True if the given touch point lands on the bird's eye. */
+    fun hitEye(x: Float, y: Float): Boolean {
+        val dx = x - eyeX
+        val dy = y - eyeY
+        // A generous radius so the eye is easy to tap.
+        val tap = maxOf(eyeR * 3.2f, minOf(width, height) * 0.12f)
+        return dx * dx + dy * dy <= tap * tap
     }
 }
