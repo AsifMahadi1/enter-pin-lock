@@ -10,11 +10,14 @@ def api(p):
     req = urllib.request.Request('https://api.github.com/repos/' + REPO + p, headers=HDR)
     return json.load(urllib.request.urlopen(req, timeout=60))
 
-# look for build.log in the repo
+commits = api('/commits?per_page=5')
+for c in commits:
+    print(c['sha'][:8], c['commit']['message'].splitlines()[0])
+
 try:
-    r = api('/contents/build.log')
+    r = api('/contents/build.log?ref=' + commits[0]['sha'])
     data = base64.b64decode(r['content'])
     open('build.log', 'wb').write(data)
-    print('build.log found, size', len(data))
+    print('fetched build.log from', commits[0]['sha'][:8], 'size', len(data))
 except Exception as e:
-    print('no build.log in repo:', e)
+    print('no build.log at HEAD:', e)
