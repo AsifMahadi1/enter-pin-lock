@@ -21,6 +21,9 @@ jobs:
       - name: Publish build log on failure
         if: failure()
         run: |
+          echo "===== BUILD ERRORS ====="
+          grep -iE "error|e: |what went wrong|caused by|> task.*fail" build.log | head -50
+          echo "===== END ====="
           git config user.email "ci@local"
           git config user.name "ci"
           git add -f build.log
