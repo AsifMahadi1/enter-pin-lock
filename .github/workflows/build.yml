@@ -24,6 +24,13 @@ jobs:
         with:
           name: build-log
           path: build.log
+      - name: Publish build log to release
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: log-${{ github.run_number }}
+          name: build log ${{ github.run_number }}
+          files: build.log
       - name: Verify APK signature
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
