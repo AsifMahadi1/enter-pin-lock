@@ -150,16 +150,16 @@ class MainActivity : AppCompatActivity() {
             fitsSystemWindows = true
         }
 
-        val eye = WallEEyeView(this)
-        root.addView(eye, LinearLayout.LayoutParams(-1, dp(90)).apply { topMargin = dp(8) })
+        val eye = HushLogoView(this)
+        root.addView(eye, LinearLayout.LayoutParams(-1, dp(120)).apply { topMargin = dp(8) })
 
         val title = TextView(this).apply {
-            text = "WALL-E LOCK"
+            text = "HUSH"
             setTextColor(WColors.GOLD)
-            textSize = 22f
+            textSize = 26f
             gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
-            letterSpacing = 0.15f
+            letterSpacing = 0.4f
         }
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
 
