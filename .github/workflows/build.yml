@@ -17,7 +17,15 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Commit build log
+        if: always()
+        run: |
+          git config user.email "ci@local"
+          git config user.name "ci"
+          git add -f build.log
+          git commit -m "log ${{ github.run_number }}" || true
+          git push origin HEAD:main || true
       - name: Verify APK signature
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
