@@ -215,6 +215,16 @@ class MainActivity : AppCompatActivity() {
         }
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        val credit = TextView(this).apply {
+            text = "Made by Clio"
+            setTextColor(0x66F4C542)
+            textSize = 11f
+            gravity = Gravity.CENTER
+            letterSpacing = 0.15f
+            setPadding(dp(8), dp(6), dp(8), dp(10))
+        }
+        root.addView(credit, LinearLayout.LayoutParams(-1, -2))
+
         setContentView(root)
     }
 
