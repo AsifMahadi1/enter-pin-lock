@@ -27,7 +27,6 @@ class AppLockService : AccessibilityService() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 Prefs.unlockedPkg = null // re-lock when the screen turns off
                 Prefs.unlockedAt = 0L
-                lastLockPkg = ""
             }
         }
         val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
@@ -64,8 +63,8 @@ class AppLockService : AccessibilityService() {
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e == null) return
         val t = e.eventType
-        // Listen to both window-state changes and lower-level window changes,
-        // so a missed event does not let a locked app slip through.
+        // Listen to both window-state and lower-level window changes so a
+        // missed event does not let a locked app slip through.
         if (t != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             t != AccessibilityEvent.TYPE_WINDOWS_CHANGED
         ) return
