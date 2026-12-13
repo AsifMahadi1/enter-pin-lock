@@ -17,20 +17,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
-      - name: Upload build log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-      - name: Publish build log to release
-        if: always()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: log-${{ github.run_number }}
-          name: build log ${{ github.run_number }}
-          files: build.log
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
       - name: Verify APK signature
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
