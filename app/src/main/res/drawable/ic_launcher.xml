@@ -3,22 +3,77 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Deep night background -->
-    <path android:fillColor="#0B1020" android:pathData="M0,0h108v108h-108z" />
-    <!-- Soft glow ring -->
-    <path android:strokeColor="#1E2A4A" android:strokeWidth="2"
-        android:pathData="M54,54m-40,0a40,40 0 1,1 80,0a40,40 0 1,1 -80,0" />
 
-    <!-- The bird + HUSH wordmark, drawn as a single flowing silhouette -->
-    <!-- Bird head + beak (top-left) -->
-    <path android:fillColor="#F4C542"
-        android:pathData="M30,44 C26,38 30,31 37,31 C40,31 42,33 43,35 L50,33 L44,39 C46,42 45,46 41,48 L41,48 L30,44 Z" />
-    <!-- Bird body flowing into the H-U-S-H strokes -->
-    <path android:fillColor="#F4C542"
-        android:pathData="M41,48 C48,52 56,54 64,53 L64,47 L68,47 L68,54 L72,54 L72,46 L76,46 L76,55 L80,55 L80,45 L84,45 L84,56 C76,62 60,63 48,58 L41,48 Z" />
-    <!-- Tail feather accents -->
-    <path android:fillColor="#E8A33D"
-        android:pathData="M84,56 L92,52 L90,58 L96,57 L90,62 L84,60 Z" />
-    <!-- Eye dot -->
-    <path android:fillColor="#0B1020" android:pathData="M38,35m-2,0a2,2 0 1,1 4,0a2,2 0 1,1 -4,0" />
+    <!-- Bird head + neck + the "h" stroke of HUSH -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M30,42
+            C24,40 22,34 26,29
+            C30,24 38,23 43,27
+            C47,30 48,35 46,39
+            C45,42 47,46 51,49" />
+
+    <!-- Beak -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M30,42 L20,38 L30,45" />
+
+    <!-- Eye -->
+    <path
+        android:fillColor="#F4C542"
+        android:pathData="M34,32m-2.2,0a2.2,2.2 0 1,1 4.4,0a2.2,2.2 0 1,1 -4.4,0" />
+
+    <!-- Wing cross = the "H" bar -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M40,38 L52,44" />
+
+    <!-- Body + "u" of HUSH -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M51,49
+            C54,54 56,58 56,62
+            C56,66 52,68 49,65
+            C46,62 47,56 50,52" />
+
+    <!-- "s" of HUSH -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M60,52
+            C64,50 68,52 67,56
+            C66,60 62,62 61,65
+            C60,68 64,70 68,68" />
+
+    <!-- "h" of HUSH (rises up like a tail) -->
+    <path
+        android:strokeColor="#F4C542"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M78,44
+            L78,68
+            M78,56
+            C80,52 84,52 85,56
+            C86,60 86,64 86,68" />
 </vector>
