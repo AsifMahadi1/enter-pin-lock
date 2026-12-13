@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityWindowInfo
 
 class AppLockService : AccessibilityService() {
 
@@ -30,7 +29,10 @@ class AppLockService : AccessibilityService() {
     private val poller = object : Runnable {
         override fun run() {
             try {
-                checkForeground(null)
+                val pkg = rootInActiveWindow?.packageName?.toString()
+                if (pkg != null) {
+                    checkPkg(pkg)
+                }
             } catch (_: Exception) {
             }
             handler.postDelayed(this, POLL_MS)
@@ -56,27 +58,6 @@ class AppLockService : AccessibilityService() {
         handler.postDelayed(poller, POLL_MS)
     }
 
-    /**
-     * Resolve the package of the app that is actually in the foreground.
-     * Prefers the focused application window; falls back to the event package.
-     */
-    private fun foregroundPkg(e: AccessibilityEvent?): String? {
-        try {
-            val windows = windows
-            if (windows != null) {
-                for (w in windows) {
-                    if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION && w.isFocused) {
-                        val root = w.root ?: continue
-                        val p = root.packageName?.toString()
-                        if (!p.isNullOrBlank()) return p
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return e?.packageName?.toString()
-    }
-
     private fun isIgnored(pkg: String): Boolean =
         pkg == packageName ||
             pkg == "com.android.systemui" ||
@@ -86,17 +67,14 @@ class AppLockService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e == null) return
-        val t = e.eventType
-        // Watch both the window-state change and the lower-level window change,
-        // so a missed event does not let an app slip through unlocked.
-        if (t != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            t != AccessibilityEvent.TYPE_WINDOWS_CHANGED
-        ) return
-        checkForeground(e)
+        // Watch the window-state change; the poller is the safety net for
+        // anything this event misses.
+        if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = e.packageName?.toString() ?: return
+        checkPkg(pkg)
     }
 
-    private fun checkForeground(e: AccessibilityEvent?) {
-        val pkg = foregroundPkg(e) ?: return
+    private fun checkPkg(pkg: String) {
         if (isIgnored(pkg)) return
 
         // The app currently unlocked and still in the foreground: keep it open.
