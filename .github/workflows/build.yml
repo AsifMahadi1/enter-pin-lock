@@ -18,9 +18,13 @@ jobs:
         run: chmod +x ./gradlew
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
-      - name: Show errors
+      - name: Publish build log on failure
         if: failure()
-        run: grep -iE "error|e: |what went wrong|failed" build.log | head -40 || true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: errlog-${{ github.run_number }}
+          name: error log ${{ github.run_number }}
+          files: build.log
       - name: Verify APK signature
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
