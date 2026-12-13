@@ -1,79 +1,24 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Deep night background -->
+    <path android:fillColor="#0B1020" android:pathData="M0,0h100v100h-100z" />
 
-    <!-- Bird head + neck + the "h" stroke of HUSH -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M30,42
-            C24,40 22,34 26,29
-            C30,24 38,23 43,27
-            C47,30 48,35 46,39
-            C45,42 47,46 51,49" />
-
-    <!-- Beak -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M30,42 L20,38 L30,45" />
-
+    <!-- HUSH mark: dove flowing into H-U-S-H -->
+    <!-- Head + beak -->
+    <path android:fillColor="#F4C542"
+        android:pathData="M34,40 C26,38 24,30 31,27 C36,25 41,27 43,31 L52,29 L45,35 C47,39 44,43 39,44 Z" />
+    <!-- Wing -->
+    <path android:fillColor="#F4C542"
+        android:pathData="M40,44 C48,40 58,40 64,45 C58,44 50,45 44,48 Z" />
+    <!-- Wordmark (H U S H) -->
+    <path android:fillColor="#F4C542"
+        android:pathData="M39,44 C46,50 55,52 62,51 L62,45 L66,45 L66,52 L70,52 L70,44 L74,44 L74,53 L78,53 L78,47 L82,47 L82,53 L86,53 L86,43 L90,43 L90,54 C82,60 64,61 50,56 Z" />
+    <!-- Tail feather -->
+    <path android:fillColor="#E8A33D"
+        android:pathData="M90,54 L98,50 L95,56 L100,55 L95,60 L90,58 Z" />
     <!-- Eye -->
-    <path
-        android:fillColor="#F4C542"
-        android:pathData="M34,32m-2.2,0a2.2,2.2 0 1,1 4.4,0a2.2,2.2 0 1,1 -4.4,0" />
-
-    <!-- Wing cross = the "H" bar -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="3.6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M40,38 L52,44" />
-
-    <!-- Body + "u" of HUSH -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M51,49
-            C54,54 56,58 56,62
-            C56,66 52,68 49,65
-            C46,62 47,56 50,52" />
-
-    <!-- "s" of HUSH -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M60,52
-            C64,50 68,52 67,56
-            C66,60 62,62 61,65
-            C60,68 64,70 68,68" />
-
-    <!-- "h" of HUSH (rises up like a tail) -->
-    <path
-        android:strokeColor="#F4C542"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000"
-        android:pathData="M78,44
-            L78,68
-            M78,56
-            C80,52 84,52 85,56
-            C86,60 86,64 86,68" />
+    <path android:fillColor="#0B1020" android:pathData="M34,32m-3.4,0a3.4,3.4 0 1,1 6.8,0a3.4,3.4 0 1,1 -6.8,0" />
 </vector>
