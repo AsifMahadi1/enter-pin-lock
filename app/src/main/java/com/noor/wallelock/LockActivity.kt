@@ -190,7 +190,14 @@ class LockActivity : AppCompatActivity() {
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
 
         logo = HushLogoView(this)
-        logo.setOnClickListener { if (!done && !prompting) showFingerprint() }
+        logo.setOnTouchListener { _, ev ->
+            if (ev.action == android.view.MotionEvent.ACTION_DOWN) {
+                // Tapping the bird's eye (or anywhere on the mark) opens the
+                // fingerprint prompt, exactly like the old Wall-E eye.
+                if (!done && !prompting) showFingerprint()
+            }
+            true
+        }
         root.addView(logo, LinearLayout.LayoutParams(dp(240), dp(240)).apply {
             topMargin = dp(20)
             bottomMargin = dp(4)
