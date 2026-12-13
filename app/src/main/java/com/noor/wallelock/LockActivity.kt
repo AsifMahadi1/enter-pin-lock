@@ -22,7 +22,7 @@ import androidx.core.content.ContextCompat
 
 class LockActivity : AppCompatActivity() {
 
-    private lateinit var eye: WallEEyeView
+    private lateinit var logo: HushLogoView
     private lateinit var title: TextView
     private lateinit var status: TextView
     private lateinit var pinBox: EditText
@@ -50,15 +50,15 @@ class LockActivity : AppCompatActivity() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     prompting = false
                     if (!done) {
-                        eye.setState(WallEEyeView.State.IDLE)
-                        status.text = "Tap the eye, or enter PIN"
+                        logo.setState(HushLogoView.State.IDLE)
+                        status.text = "Tap the mark, or enter PIN"
                     }
                 }
 
                 override fun onAuthenticationFailed() {
-                    eye.setState(WallEEyeView.State.FAIL)
+                    logo.setState(HushLogoView.State.FAIL)
                     handler.postDelayed({
-                        if (!done && prompting) eye.setState(WallEEyeView.State.SCAN)
+                        if (!done && prompting) logo.setState(HushLogoView.State.SCAN)
                     }, 500)
                 }
             }
@@ -74,7 +74,7 @@ class LockActivity : AppCompatActivity() {
         setIntent(intent)
         target = intent.getStringExtra("pkg") ?: packageName
         done = false
-        title.text = "LOCKED: " + labelOf(target)
+        title.text = "HUSH · " + labelOf(target)
     }
 
     override fun onResume() {
@@ -108,10 +108,10 @@ class LockActivity : AppCompatActivity() {
             return
         }
         prompting = true
-        eye.setState(WallEEyeView.State.SCAN)
+        logo.setState(HushLogoView.State.SCAN)
         status.text = "Touch to unlock"
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Wall-E Lock")
+            .setTitle("HUSH")
             .setSubtitle(labelOf(target))
             .setNegativeButtonText("Use PIN")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
@@ -133,13 +133,13 @@ class LockActivity : AppCompatActivity() {
     }
 
     private fun fail() {
-        eye.setState(WallEEyeView.State.FAIL)
+        logo.setState(HushLogoView.State.FAIL)
         status.text = "Wrong PIN"
         pinBox.setText("")
         handler.postDelayed({
             if (!done) {
-                eye.setState(WallEEyeView.State.IDLE)
-                status.text = "Tap the eye, or enter PIN"
+                logo.setState(HushLogoView.State.IDLE)
+                status.text = "Tap the mark, or enter PIN"
             }
         }, 700)
     }
@@ -151,7 +151,7 @@ class LockActivity : AppCompatActivity() {
         // does not re-lock it while we are finishing this screen.
         Prefs.unlockedPkg = target
         Prefs.unlockedAt = android.os.SystemClock.elapsedRealtime()
-        eye.setState(WallEEyeView.State.OK)
+        logo.setState(HushLogoView.State.OK)
         status.text = "Unlocked"
         handler.postDelayed({
             finish()
@@ -180,7 +180,7 @@ class LockActivity : AppCompatActivity() {
         }
 
         title = TextView(this).apply {
-            text = "LOCKED: " + labelOf(target)
+            text = "HUSH · " + labelOf(target)
             setTextColor(WColors.CREAM)
             textSize = 16f
             gravity = Gravity.CENTER
@@ -189,11 +189,11 @@ class LockActivity : AppCompatActivity() {
         }
         root.addView(title, LinearLayout.LayoutParams(-1, -2))
 
-        eye = WallEEyeView(this)
-        eye.setOnClickListener { if (!done && !prompting) showFingerprint() }
-        root.addView(eye, LinearLayout.LayoutParams(dp(280), dp(150)).apply {
-            topMargin = dp(24)
-            bottomMargin = dp(8)
+        logo = HushLogoView(this)
+        logo.setOnClickListener { if (!done && !prompting) showFingerprint() }
+        root.addView(logo, LinearLayout.LayoutParams(dp(240), dp(240)).apply {
+            topMargin = dp(20)
+            bottomMargin = dp(4)
         })
 
         status = TextView(this).apply {
@@ -221,7 +221,7 @@ class LockActivity : AppCompatActivity() {
             })
         }
         root.addView(pinBox, LinearLayout.LayoutParams(dp(200), dp(52)).apply {
-            topMargin = dp(20)
+            topMargin = dp(16)
         })
 
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -232,13 +232,13 @@ class LockActivity : AppCompatActivity() {
         root.addView(row, LinearLayout.LayoutParams(dp(260), -2).apply { topMargin = dp(16) })
 
         val foot = TextView(this).apply {
-            text = "WALL-E THEME"
+            text = "HUSH"
             setTextColor(0x66FFC72C)
             textSize = 11f
             gravity = Gravity.CENTER
-            letterSpacing = 0.2f
+            letterSpacing = 0.4f
         }
-        root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(32) })
+        root.addView(foot, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(28) })
 
         setContentView(root)
     }
