@@ -5,38 +5,20 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 
 class AppLockService : AccessibilityService() {
 
     private var lastLockPkg = ""
     private var lastLockAt = 0L
     private var receiver: BroadcastReceiver? = null
-    private val handler = Handler(Looper.getMainLooper())
 
     companion object {
         // Grace window (ms) after an unlock during which a package switch
         // caused by a host app (Game Enhancer, etc.) will not re-lock.
         const val GRACE_MS = 20000L
-        // How often to double-check the foreground app as a safety net.
-        const val POLL_MS = 700L
-    }
-
-    /** Re-check the foreground app in case an event was missed. */
-    private val poller = object : Runnable {
-        override fun run() {
-            try {
-                val pkg = rootInActiveWindow?.packageName?.toString()
-                if (pkg != null) {
-                    checkPkg(pkg)
-                }
-            } catch (_: Exception) {
-            }
-            handler.postDelayed(this, POLL_MS)
-        }
     }
 
     override fun onServiceConnected() {
@@ -55,27 +37,43 @@ class AppLockService : AccessibilityService() {
             @Suppress("UnspecifiedRegisterReceiverFlag")
             registerReceiver(receiver, filter)
         }
-        handler.postDelayed(poller, POLL_MS)
     }
 
-    private fun isIgnored(pkg: String): Boolean =
-        pkg == packageName ||
-            pkg == "com.android.systemui" ||
-            pkg.contains("inputmethod") ||
-            pkg.contains("keyboard") ||
-            pkg.contains("launcher")
+    /**
+     * Resolve the package of the app that is actually in the foreground.
+     * Inner activities of the same app must resolve to the same package so
+     * we never re-lock an app the user already unlocked.
+     */
+    private fun foregroundPkg(e: AccessibilityEvent): String? {
+        try {
+            val windows = windows
+            if (windows != null) {
+                for (w in windows) {
+                    if (w.type == AccessibilityWindowInfo.TYPE_APPLICATION && w.isFocused) {
+                        val root = w.root ?: continue
+                        val p = root.packageName?.toString()
+                        if (!p.isNullOrBlank()) return p
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return e.packageName?.toString()
+    }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         if (e == null) return
-        // Watch the window-state change; the poller is the safety net for
-        // anything this event misses.
-        if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val pkg = e.packageName?.toString() ?: return
-        checkPkg(pkg)
-    }
+        val t = e.eventType
+        // Listen to both window-state changes and lower-level window changes,
+        // so a missed event does not let a locked app slip through.
+        if (t != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            t != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) return
+        val pkg = foregroundPkg(e) ?: return
 
-    private fun checkPkg(pkg: String) {
-        if (isIgnored(pkg)) return
+        if (pkg == packageName || pkg == "com.android.systemui") return
+        if (pkg.contains("inputmethod") || pkg.contains("keyboard")) return
+        if (pkg.contains("launcher")) return
 
         // The app currently unlocked and still in the foreground: keep it open.
         if (Prefs.unlockedPkg == pkg) {
@@ -83,12 +81,11 @@ class AppLockService : AccessibilityService() {
             return
         }
 
-        val now = SystemClock.elapsedRealtime()
-
         // A different app came to the foreground. Some system tools (e.g. Sony's
         // Game Enhancer) host other apps inside their own process, so a package
         // switch right after an unlock is expected. Give a short grace window
         // before deciding the user really left the unlocked app.
+        val now = SystemClock.elapsedRealtime()
         if (Prefs.unlockedPkg != null && now - Prefs.unlockedAt < GRACE_MS) {
             return
         }
@@ -125,7 +122,6 @@ class AppLockService : AccessibilityService() {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
         try {
             receiver?.let { unregisterReceiver(it) }
         } catch (_: Exception) {
