@@ -6,13 +6,13 @@ import android.graphics.drawable.GradientDrawable
 import android.widget.Button
 
 object WColors {
-    val GOLD = 0xFFF4C542.toInt()      // HUSH gold
-    val RUST = 0xFF1A2138.toInt()      // deep slate (button fill)
-    val DARK_RUST = 0xFF141A2E.toInt() // darker slate (gradient bottom)
-    val SPACE = 0xFF0B1020.toInt()     // HUSH night background
+    val GOLD = 0xFFF4C542.toInt()      // HUSH gold (the logo colour)
+    val RUST = 0xFF14161F.toInt()      // near-black slate (button fill)
+    val DARK_RUST = 0xFF0E1016.toInt() // deep charcoal (gradient bottom)
+    val SPACE = 0xFF07080C.toInt()     // near-black background
     val EVE = 0xFF7FDB8F.toInt()
     val DANGER = 0xFFC0392B.toInt()
-    val CREAM = 0xFFF3E3C3.toInt()
+    val CREAM = 0xFFE8E2D4.toInt()
 }
 
 fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
