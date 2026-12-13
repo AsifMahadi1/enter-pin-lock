@@ -20,11 +20,12 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
       - name: Publish build log on failure
         if: failure()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: errlog-${{ github.run_number }}
-          name: error log ${{ github.run_number }}
-          files: build.log
+        run: |
+          git config user.email "ci@local"
+          git config user.name "ci"
+          git add -f build.log
+          git commit -m "errlog ${{ github.run_number }}" || true
+          git push || true
       - name: Verify APK signature
         run: |
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
